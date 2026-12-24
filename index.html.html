@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cancionero Verde — Guitarra</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Variables de temas de accesibilidad visual */
+    :root {
+      --bg-app: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-2: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --chord-color: #38bdf8;
+      --chord-bg: rgba(56, 189, 248, 0.12);
+      --border-color: #334155;
+      --accent: #10b981;
+      --accent-text: #022c22;
+      --warn-bg: rgba(245, 158, 11, 0.18);
+      --warn-border: #f59e0b;
+      --warn-text: #fde68a;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --chord-color: #0369a1;
+      --chord-bg: rgba(3, 105, 161, 0.1);
+      --border-color: #cbd5e1;
+      --accent: #059669;
+      --accent-text: #ffffff;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #78350f;
+    }
+
+    [data-theme="sepia"] {
+      --bg-app: #f4ecd8;
+      --bg-surface: #fbf6e9;
+      --bg-surface-2: #eadfc8;
+      --text-main: #2c2116;
+      --text-muted: #5c4936;
+      --chord-color: #8c3b19;
+      --chord-bg: rgba(140, 59, 25, 0.12);
+      --border-color: #d3c2a3;
+      --accent: #2f6f4e;
+      --accent-text: #ffffff;
+      --warn-bg: #fde68a;
+      --warn-border: #b45309;
+      --warn-text: #78350f;
+    }
+
+    [data-theme="contrast"] {
+      --bg-app: #000000;
+      --bg-surface: #000000;
+      --bg-surface-2: #1a1a1a;
+      --text-main: #ffffff;
+      --text-muted: #ffff00;
+      --chord-color: #00ffff;
+      --chord-bg: rgba(0, 255, 255, 0.18);
+      --border-color: #ffffff;
+      --accent: #ffff00;
+      --accent-text: #000000;
+      --warn-bg: #332200;
+      --warn-border: #ffff00;
+      --warn-text: #ffff00;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+    }
+
+    .surface-2 {
+      background-color: var(--bg-surface-2);
+      border-color: var(--border-color);
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
+    .accent-btn {
+      background-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* Alineación exacta de acordes sobre sílabas (soporta ChordPro [DO] y paréntesis (do) en bis) */
+    .chord-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: var(--line-gap, 0.65rem);
+    }
+
+    .chord-line.no-chords {
+      display: block;
+      margin-bottom: var(--line-gap, 0.65rem);
+    }
+
+    .token {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      white-space: pre;
+    }
+
+    .chord-slot {
+      color: var(--chord-color);
+      background-color: var(--chord-bg);
+      font-weight: 800;
+      font-size: 0.78em;
+      line-height: 1.15;
+      padding: 0.08rem 0.32rem;
+      border-radius: 0.35rem;
+      margin-right: 0.25rem;
+      margin-bottom: 0.15rem;
+      letter-spacing: 0.01em;
+    }
+
+    .chord-slot.empty {
+      visibility: hidden;
+      height: 1.25em;
+      padding: 0;
+    }
+
+    .lyric-slot {
+      font-size: var(--font-size, 1.25rem);
+      line-height: var(--line-height, 1.55);
+      font-weight: 500;
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 60;
+      max-width: 24rem;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <!-- Contenedor principal -->
+  <div class="min-h-screen flex flex-col">
+    <!-- Cabecera -->
+    <header class="surface border-b sticky top-0 z-30 px-4 py-3 shadow-sm">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button
+            id="toggleSidebarBtn"
+            type="button"
+            class="lg:hidden surface-2 border rounded-xl p-3 font-semibold"
+            aria-label="Abrir índice de canciones"
+          >
+            ☰
+          </button>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">
+              Cancionero Verde — Guitarra
+            </h1>
+            <p class="text-xs muted truncate">
+              Cantamos para Ti · Págs. 1–60 · Cifrado latino (menores en minúscula)
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Botón prominente Ocultar / Mostrar acordes -->
+          <button
+            id="toggleChordsHeaderBtn"
+            type="button"
+            class="accent-btn rounded-xl px-4 py-2.5 text-sm font-bold shadow transition active:scale-95"
+          >
+            🎸 Acordes: ON
+          </button>
+          <button
+            id="openCloudGuideBtn"
+            type="button"
+            class="surface-2 border rounded-xl px-3.5 py-2.5 text-sm font-semibold hover:opacity-90"
+          >
+            ☁️ Subir a la nube
+          </button>
+          <button
+            id="openJsonModalBtn"
+            type="button"
+            class="surface-2 border rounded-xl px-3.5 py-2.5 text-sm font-semibold hover:opacity-90"
+          >
+            📦 JSON
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Banner breve de nube (plegable) -->
+    <div id="cloudBanner" class="surface-2 border-b px-4 py-2.5 text-sm">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <p class="muted">
+          <strong class="text-[var(--text-main)]">Compartir enlace en la nube:</strong>
+          Guarda este archivo como <code class="px-1.5 py-0.5 rounded surface border">index.html</code> y súbelo gratis a
+          <strong>Netlify Drop</strong> (arrastrar y soltar) o <strong>GitHub Pages</strong>. Cada vez que actualices el archivo o el JSON, todos verán los cambios al recargar.
+        </p>
+        <button id="dismissBannerBtn" type="button" class="text-xs underline font-semibold ml-auto">
+          Ocultar
+        </button>
+      </div>
+    </div>
+
+    <!-- Cuerpo de la app -->
+    <div class="max-w-7xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4">
+      <!-- Barra lateral: Buscador, filtros e índice -->
+      <aside
+        id="sidebar"
+        class="lg:col-span-4 surface border rounded-2xl p-4 flex flex-col gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base">Índice de cantos</h2>
+          <span id="songCountBadge" class="text-xs px-2.5 py-1 rounded-full surface-2 border font-semibold"></span>
+        </div>
+
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Buscar por título, autor, pág. o letra..."
+          class="w-full surface-2 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+
+        <div class="grid grid-cols-2 gap-2">
+          <select
+            id="sectionFilter"
+            class="surface-2 border rounded-xl px-3 py-2 text-sm"
+            aria-label="Filtrar por sección"
+          >
+            <option value="ALL">Todas las secciones</option>
+            <option value="Adviento">Adviento</option>
+            <option value="Navidad">Navidad</option>
+            <option value="Cuaresma">Cuaresma</option>
+            <option value="Semana Santa">Semana Santa</option>
+            <option value="Pascua">Pascua</option>
+            <option value="Espíritu Santo">Espíritu Santo</option>
+            <option value="Varios A-Z">Varios A-Z</option>
+          </select>
+
+          <button
+            id="doubtsFilterBtn"
+            type="button"
+            class="surface-2 border rounded-xl px-3 py-2 text-sm font-semibold text-left flex items-center justify-between"
+          >
+            <span>⚠️ Dudas</span>
+            <span id="doubtsCount" class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">0</span>
+          </button>
+        </div>
+
+        <div id="songList" class="flex flex-col gap-1.5 mt-1"></div>
+      </aside>
+
+      <!-- Visor principal -->
+      <main class="lg:col-span-8 flex flex-col gap-4">
+        <!-- Controles de guitarra, tono, autoscroll y accesibilidad -->
+        <section class="surface border rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Transporte de tono -->
+            <div class="flex items-center gap-1.5 surface-2 border rounded-xl p-1">
+              <button id="transposeDownBtn" type="button" class="px-3 py-2 rounded-lg font-bold hover:opacity-80" title="Bajar medio tono">
+                -½
+              </button>
+              <span id="transposeLabel" class="px-2.5 text-sm font-bold min-w-[5.5rem] text-center">
+                Tono: 0
+              </span>
+              <button id="transposeUpBtn" type="button" class="px-3 py-2 rounded-lg font-bold hover:opacity-80" title="Subir medio tono">
+                +½
+              </button>
+              <button id="transposeResetBtn" type="button" class="px-2.5 py-2 rounded-lg text-xs font-semibold underline">
+                Reset
+              </button>
+            </div>
+
+            <!-- Autoscroll -->
+            <div class="flex items-center gap-2 surface-2 border rounded-xl px-3 py-1.5">
+              <button
+                id="autoscrollToggleBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-sm font-bold border surface"
+              >
+                ▶️ Auto
+              </button>
+              <label for="scrollSpeedRange" class="text-xs muted whitespace-nowrap">Vel.</label>
+              <input
+                id="scrollSpeedRange"
+                type="range"
+                min="1"
+                max="10"
+                value="3"
+                class="w-20 accent-emerald-500"
+              />
+            </div>
+
+            <!-- Editar canción -->
+            <button
+              id="editSongBtn"
+              type="button"
+              class="surface-2 border rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+            >
+              ✏️ Editar canto
+            </button>
+          </div>
+
+          <!-- Accesibilidad visual -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Temas visuales">
+              <button data-theme-choice="contrast" type="button" class="theme-btn px-3 py-1.5 rounded-lg text-xs font-bold border">
+                Alto Contraste
+              </button>
+              <button data-theme-choice="dark" type="button" class="theme-btn px-3 py-1.5 rounded-lg text-xs font-bold border">
+                Oscuro
+              </button>
+              <button data-theme-choice="sepia" type="button" class="theme-btn px-3 py-1.5 rounded-lg text-xs font-bold border">
+                Sepia
+              </button>
+              <button data-theme-choice="light" type="button" class="theme-btn px-3 py-1.5 rounded-lg text-xs font-bold border">
+                Claro
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs muted">Letra:</span>
+                <button data-size="md" type="button" class="size-btn px-2.5 py-1 rounded-lg text-xs font-bold border">M</button>
+                <button data-size="lg" type="button" class="size-btn px-2.5 py-1 rounded-lg text-xs font-bold border">L</button>
+                <button data-size="xl" type="button" class="size-btn px-2.5 py-1 rounded-lg text-xs font-bold border">XL</button>
+                <button data-size="2xl" type="button" class="size-btn px-2.5 py-1 rounded-lg text-xs font-bold border">XXL</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs muted">Espacio:</span>
+                <button data-spacing="compact" type="button" class="space-btn px-2.5 py-1 rounded-lg text-xs font-bold border">Normal</button>
+                <button data-spacing="wide" type="button" class="space-btn px-2.5 py-1 rounded-lg text-xs font-bold border">Amplio</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta de canción -->
+        <article id="songViewer" class="surface border rounded-2xl p-5 sm:p-7 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-color)] pb-4 mb-5">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span id="songSectionBadge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full surface-2 border"></span>
+                <span id="songPageBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full surface-2 border muted"></span>
+                <span id="songCapoBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 hidden"></span>
+              </div>
+              <h2 id="songTitle" class="text-2xl sm:text-3xl font-extrabold leading-tight"></h2>
+              <p id="songArtist" class="text-sm muted mt-0.5"></p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs muted">Tonalidad base</div>
+              <div id="songKey" class="text-lg font-extrabold text-[var(--chord-color)]"></div>
+            </div>
+          </div>
+
+          <!-- Aviso de dudas de lectura -->
+          <div
+            id="doubtsBox"
+            class="hidden mb-5 rounded-xl p-3.5 border text-sm"
+            style="background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text);"
+          >
+            <div class="font-bold mb-1">⚠️ Dudas de lectura manuscrita en este canto</div>
+            <ul id="doubtsList" class="list-disc pl-5 space-y-0.5"></ul>
+          </div>
+
+          <!-- Contenido renderizado -->
+          <div id="songLyrics" class="select-text"></div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Editor rápido de canción -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface border rounded-2xl max-w-2xl w-full p-5 max-h-[90vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">✏️ Editar canto / corregir acordes</h3>
+        <button id="closeEditModalBtn" type="button" class="surface-2 border rounded-lg px-3 py-1 text-sm font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs muted block mb-1">Título</label>
+          <input id="editTitle" type="text" class="w-full surface-2 border rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs muted block mb-1">Autor</label>
+          <input id="editArtist" type="text" class="w-full surface-2 border rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs muted block mb-1">Letra en ChordPro (ej. Cuan[DO]do sale el [SOL]sol · bis con (la))</label>
+        <textarea id="editChordpro" rows="10" class="w-full surface-2 border rounded-xl px-3 py-2 text-sm font-mono"></textarea>
+      </div>
+      <div>
+        <label class="text-xs muted block mb-1">Dudas de lectura (una por línea)</label>
+        <textarea id="editDoubts" rows="2" class="w-full surface-2 border rounded-xl px-3 py-2 text-sm"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelEditBtn" type="button" class="surface-2 border rounded-xl px-4 py-2 text-sm font-semibold">Cancelar</button>
+        <button id="saveEditBtn" type="button" class="accent-btn rounded-xl px-4 py-2 text-sm font-bold">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Importar / Exportar JSON -->
+  <div id="jsonModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface border rounded-2xl max-w-2xl w-full p-5 max-h-[90vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">📦 Cargar o exportar JSON del cancionero</h3>
+        <button id="closeJsonModalBtn" type="button" class="surface-2 border rounded-lg px-3 py-1 text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs muted">
+        Pega aquí un bloque JSON unido de las transcripciones del PDF o descarga el cancionero actual.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <label class="surface-2 border rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer">
+          📂 Subir archivo .json
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="exportJsonBtn" type="button" class="surface-2 border rounded-xl px-3.5 py-2 text-sm font-semibold">
+          ⬇️ Descargar JSON
+        </button>
+        <button id="resetDefaultJsonBtn" type="button" class="surface-2 border rounded-xl px-3.5 py-2 text-sm font-semibold">
+          ↺ Restaurar base PDF (1–60)
+        </button>
+      </div>
+      <textarea id="jsonTextarea" rows="12" class="w-full surface-2 border rounded-xl px-3 py-2 text-xs font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="applyJsonBtn" type="button" class="accent-btn rounded-xl px-4 py-2 text-sm font-bold">
+          Cargar JSON en la app
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Guía Nube -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface border rounded-2xl max-w-xl w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">☁️ Publicar en la nube sin App Store ni Google Play</h3>
+        <button id="closeCloudModalBtn" type="button" class="surface-2 border rounded-lg px-3 py-1 text-sm font-bold">✕</button>
+      </div>
+      <ol class="list-decimal pl-5 space-y-2 text-sm muted">
+        <li>Descarga o guarda este código como <strong class="text-[var(--text-main)]">index.html</strong>.</li>
+        <li><strong>Netlify Drop (más rápido):</strong> Entra en <em>app.netlify.com/drop</em> y arrastra la carpeta con <code>index.html</code>. Te dará un enlace público al instante.</li>
+        <li><strong>GitHub Pages (ideal para actualizar):</strong> Sube <code>index.html</code> a un repositorio gratuito y activa Pages. Cada vez que edites el archivo o cargues un JSON nuevo, todos verán los cambios al recargar.</li>
+        <li>En el móvil, abre el enlace y pulsa <em>Añadir a pantalla de inicio</em>.</li>
+      </ol>
+      <div class="flex justify-end">
+        <button id="copyGuideBtn" type="button" class="accent-btn rounded-xl px-4 py-2 text-sm font-bold">
+          Copiar resumen de pasos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de mensajes (sin alert) -->
+  <div id="toast" class="toast-box hidden surface border rounded-xl px-4 py-3 text-sm font-semibold shadow-lg"></div>
+
+  <script>
+    /**
+     * Colección inicial de canciones reales extraídas de las páginas 1–60 del PDF
+     * "Cancionero Verde + ampliado con acordes def-1-60.pdf" (Cantamos para Ti).
+     * Cifrado latino: DO, RE, MI, FA, SOL, LA, SI (menores en minúscula, bis en paréntesis).
+     */
+    const DEFAULT_SONGS = [
+      {
+        id: 1,
+        pagina: 5,
+        seccion: "Adviento",
+        titulo: "Abre tu tienda al Señor",
+        artista: "C. Erdozain",
+        tonalidad_base: "DO",
+        cejilla: 0,
+        letra_chordpro:
+          "[DO]Abre tu tienda al Se[la]ñor. [FA]Recíbele dentro, escucha su [DO]voz.\n" +
+          "Abre tu tienda al Se[la]ñor. Prepara tu fuego, que [SOL]llega el a[DO]mor.\n\n" +
+          "[DO]El Adviento es esperanza, la [la]esperanza salvación, ya se [FA]acerca el Señor.\n" +
+          "Preparemos los caminos, los caminos del Señor, escuchemos [DO]su voz.\n" +
+          "[FA]Que se rompan las cadenas, que se [la]cante libertad, el Se[FA]ñor nos va a [DO]salvar.\n" +
+          "[SOL]Sanará nuestras heridas, nuestro [DO]miedo y so[la]ledad, Él se[FA]rá [SOL]nuestra [DO]paz.",
+        dudas_lectura: ["En el PDF aparece 'SOENDA / 52. RBRE' en el estribillo; normalizado a 'Abre tu tienda al Señor'."]
+      },
+      {
+        id: 2,
+        pagina: 6,
+        seccion: "Adviento",
+        titulo: "La Virgen sueña caminos",
+        artista: "C. Erdozain",
+        tonalidad_base: "RE",
+        cejilla: 0,
+        letra_chordpro:
+          "[RE]La Virgen sueña ca[SOL]minos, está a la es[RE]pera; la Virgen sabe que el [LA]Niño\n" +
+          "[LA7]está muy [RE]cerca. De Nazaret a Belén hay una [RE]senda; por ella van los\n" +
+          "[RE]que creen en las pro[LA7]mesas [RE].\n\n" +
+          "[LA]Los que soñáis y es[SOL]peráis la Buena Nueva, a[RE]brid las [LA]puertas al [RE]Niño, que [SOL]está muy cerca.\n" +
+          "[RE]El Señor cerca es[LA7]tá, Él [RE]viene con la [SOL]paz. El Se[RE]ñor cerca es[LA]tá, Él trae la [RE]verdad.",
+        dudas_lectura: []
+      },
+      {
+        id: 3,
+        pagina: 11,
+        seccion: "Adviento",
+        titulo: "Ven, ven, Señor",
+        artista: "C. Gabarain / negro espiritual",
+        tonalidad_base: "DO",
+        cejilla: 0,
+        letra_chordpro:
+          "[DO]Ven, ven, Se[FA]ñor, no [DO]tardes, [la]ven, ven, que te es[SOL]peramos.\n" +
+          "[FA]Ven, ven, Se[DO]ñor, no tardes, ven pronto, Señor.\n\n" +
+          "[DO]El mundo muere de frío, el [mi]alma per[la]dió el ca[SOL]lor,\n" +
+          "los hombres no son her[mi]manos, el [la]mundo no [RE7]tiene a[SOL7]mor.",
+        dudas_lectura: []
+      },
+      {
+        id: 4,
+        pagina: 12,
+        seccion: "Navidad",
+        titulo: "Adeste fideles",
+        artista: "Tradicional",
+        tonalidad_base: "SOL",
+        cejilla: 0,
+        letra_chordpro:
+          "[SOL]Adeste fi[DO]deles [RE]laeti trium[SOL]phantes. [RE]Venite, [DO]venite in [SOL]Bethle[DO]hem.\n" +
+          "[SOL]Natum vi[FA]dete [FA]Regem ange[RE]lo[SOL]rum.\n\n" +
+          "[DO]Venite ado[SOL]remus, venite adore[DO]mus,\n" +
+          "venite ado[DO]remus [SOL]Domi[DO]num.",
+        dudas_lectura: []
+      },
+      {
+        id: 5,
+        pagina: 18,
+        seccion: "Navidad",
+        titulo: "Los peces en el río",
+        artista: "Popular",
+        tonalidad_base: "re",
+        cejilla: 0,
+        letra_chordpro:
+          "La Virgen se está peinando entre [LA7]cortina y cortina; los cabellos son de\n" +
+          "[LA7]oro y el peine de [re]plata fina.\n\n" +
+          "Pero [LA7]mira cómo beben los peces en el río, pero [RE]mira\n" +
+          "cómo beben por ver a Dios nacido. [LA7]Beben y beben\n" +
+          "y vuelven a beber, los peces en el río por ver a Dios [re]nacer.",
+        dudas_lectura: []
+      },
+      {
+        id: 6,
+        pagina: 25,
+        seccion: "Cuaresma",
+        titulo: "Éxodo y liberación",
+        artista: "C. Gabarain",
+        tonalidad_base: "la",
+        cejilla: 0,
+        letra_chordpro:
+          "[la]Peregrino ¿a [DO]dónde vas?, si no [MI]sabes a [la]dónde ir, [re]peregrino por un\n" +
+          "[SOL]camino que va a mo[la]rir.\n\n" +
+          "[la]Sólo Él, [DO]mi Dios, [MI7]que me dio la [la]libertad;\n" +
+          "sólo Él, mi Dios, me [SOL]guiará (bis).",
+        dudas_lectura: []
+      },
+      {
+        id: 7,
+        pagina: 31,
+        seccion: "Semana Santa",
+        titulo: "Victoria, Tú reinarás",
+        artista: "Julien",
+        tonalidad_base: "DO",
+        cejilla: 0,
+        letra_chordpro:
+          "[DO]Victoria, [FA]Tú rei[DO]narás. Oh [SOL]cruz, Tú nos salvarás.\n" +
+          "[DO]El Verbo en [FA]ti cla[SOL]vado mu[DO]riendo nos [FA]rescató.\n" +
+          "De ti, ma[SOL]dero santo, nos [DO]viene la Redención.",
+        dudas_lectura: []
+      },
+      {
+        id: 8,
+        pagina: 34,
+        seccion: "Pascua",
+        titulo: "La fiesta del Señor",
+        artista: "C. Erdozain",
+        tonalidad_base: "MI",
+        cejilla: 0,
+        letra_chordpro:
+          "[MI]Aleluya, [SI]aleluya, [MI]es la [LA]fiesta del Señor.\n" +
+          "Aleluya, aleluya, el Señor resucitó (bis).\n\n" +
+          "[MI]Ya no hay [la#]miedo, ya no hay [SI]muertes, ya no hay penas que llorar,\n" +
+          "[MI]porque Cristo [la#]sigue vivo, la espe[SI7]ranza abierta es[MI]tá.",
+        dudas_lectura: ["Verificar 'la#' en la estrofa (en el PDF figura 'la#' manuscrito sobre 'miedo/vivo')."]
+      },
+      {
+        id: 9,
+        pagina: 38,
+        seccion: "Espíritu Santo",
+        titulo: "Aquí está",
+        artista: "L. Alfredo",
+        tonalidad_base: "RE",
+        cejilla: 1,
+        letra_chordpro:
+          "[RE]Se ha cumplido la pro[RE7]mesa de nuestro amigo al marchar.\n" +
+          "No fue [mi]vana nuestra es[RE]pera, con no[RE7]sotros ya está.\n\n" +
+          "[RE]Aquí está mo[SOL]viéndose; es un [LA]fuego que se enciende,\n" +
+          "es un [RE]mar que se [LA]des[RE]borda.",
+        dudas_lectura: ["En el PDF indica 'cej. 1-2'; se conserva cejilla 1 como referencia inicial."]
+      },
+      {
+        id: 10,
+        pagina: 45,
+        seccion: "Varios A-Z",
+        titulo: "Alma misionera",
+        artista: "Tradicional",
+        tonalidad_base: "RE",
+        cejilla: 0,
+        letra_chordpro:
+          "[RE]Señor, toma mi [LA]vida entera [SOL]antes de que la es[RE]pera des[SOL]gaste años en [LA]mí.\n" +
+          "[RE]Estoy dispuesto a [LA]lo que quieras, [SOL]no importa lo que [RE]sea, [SOL]Tú [LA]llámame a ser[RE]vir.",
+        dudas_lectura: []
+      },
+      {
+        id: 11,
+        pagina: 46,
+        seccion: "Varios A-Z",
+        titulo: "Amar es entregarse",
+        artista: "Popular",
+        tonalidad_base: "RE",
+        cejilla: 0,
+        letra_chordpro:
+          "[RE]Amar es en[SOL]tregarse olvi[RE]dándose de [LA]sí,\n" +
+          "buscando lo que a [RE]otros pueda [SOL]hacerles fe[RE]liz (bis).\n\n" +
+          "[LA]Qué lindo es vi[RE]vir para amar; qué grande es tener para [LA]dar.",
+        dudas_lectura: []
+      },
+      {
+        id: 12,
+        pagina: 52,
+        seccion: "Varios A-Z",
+        titulo: "Cántico de las criaturas",
+        artista: "Consolación",
+        tonalidad_base: "SOL",
+        cejilla: 0,
+        letra_chordpro:
+          "Omnipotente, Altísimo, bondadoso Señor,\n" +
+          "tuyas son la alabanza, la [SOL]gloria y el [DO]honor.\n" +
+          "Loado seas por toda criatura, mi Señor,\n" +
+          "y en especial loado por el hermano sol [la] (LA).",
+        dudas_lectura: ["Cambio de bis en paréntesis '(LA)' al final de la estrofa según nota previa del PDF."]
+      }
+    ];
+
+    // Escala cromática en cifrado latino (soporta sostenidos y bemoles básicos)
+    const NOTES_SHARP = ["DO", "DO#", "RE", "RE#", "MI", "FA", "FA#", "SOL", "SOL#", "LA", "LA#", "SI"];
+    const NOTES_FLAT  = ["DO", "REb", "RE", "MIb", "MI", "FA", "SOLb", "SOL", "LAb", "LA", "SIb", "SI"];
+
+    function normalizeNoteToSemitone(note) {
+      const map = {
+        "DO": 0, "DO#": 1, "REb": 1,
+        "RE": 2, "RE#": 3, "MIb": 3,
+        "MI": 4, "FAb": 4,
+        "FA": 5, "FA#": 6, "SOLb": 6,
+        "SOL": 7, "SOL#": 8, "LAb": 8,
+        "LA": 9, "LA#": 10, "SIb": 10,
+        "SI": 11, "DOb": 11
+      };
+      return map[note] ?? null;
+    }
+
+    /**
+     * Transporta un acorde latino manteniendo mayúsculas (mayor) y minúsculas (menor),
+     * y respetando paréntesis de bis como (la) o (DO).
+     */
+    function transposeChord(chord, semitones) {
+      if (!chord || semitones === 0) return chord;
+      const wrapped = chord.startsWith("(") && chord.endsWith(")");
+      const core = wrapped ? chord.slice(1, -1) : chord;
+
+      const match = core.match(/^(DO|RE|MI|FA|SOL|LA|SI)(#|b)?(.*)$/);
+      if (!match) return chord;
+
+      const root = match[1];
+      const acc = match[2] || "";
+      const suffix = match[3] || "";
+
+      const isLower = root === root.toLowerCase() && root !== root.toUpperCase();
+      const upperRoot = root.toUpperCase() + acc;
+      const idx = normalizeNoteToSemitone(upperRoot);
+      if (idx === null) return chord;
+
+      const nextIdx = (idx + semitones + 120) % 12;
+      const preferFlat = acc === "b" || semitones < 0;
+      let nextRoot = (preferFlat ? NOTES_FLAT : NOTES_SHARP)[nextIdx];
+
+      // Si el acorde original era menor en minúscula (ej. la -> si, sol -> la)
+      if (isLower && !nextRoot.includes("#") && !nextRoot.includes("b")) {
+        nextRoot = nextRoot.toLowerCase();
+      } else if (isLower) {
+        // En el cancionero verde, menores con alteración suelen ir como la# o sib
+        nextRoot = nextRoot.charAt(0).toLowerCase() + nextRoot.slice(1);
+      }
+
+      const result = nextRoot + suffix;
+      return wrapped ? `(${result})` : result;
+    }
+
+    // Estado de la aplicación
+    const state = {
+      songs: structuredClone(DEFAULT_SONGS),
+      selectedId: DEFAULT_SONGS[0].id,
+      search: "",
+      section: "ALL",
+      onlyDoubts: false,
+      showChords: true,
+      transpose: 0,
+      theme: "dark",
+      fontSize: "lg",
+      spacing: "compact",
+      autoscroll: false,
+      scrollSpeed: 3,
+      scrollTimer: null
+    };
+
+    const FONT_SIZE_MAP = {
+      md: "1.05rem",
+      lg: "1.25rem",
+      xl: "1.55rem",
+      "2xl": "1.9rem"
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function applyVisualSettings() {
+      document.body.setAttribute("data-theme", state.theme);
+      document.documentElement.style.setProperty("--font-size", FONT_SIZE_MAP[state.fontSize] || "1.25rem");
+      document.documentElement.style.setProperty("--line-height", state.spacing === "wide" ? "1.95" : "1.5");
+      document.documentElement.style.setProperty("--line-gap", state.spacing === "wide" ? "1.15rem" : "0.6rem");
+
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        const active = btn.dataset.themeChoice === state.theme;
+        btn.classList.toggle("accent-btn", active);
+      });
+      document.querySelectorAll(".size-btn").forEach((btn) => {
+        const active = btn.dataset.size === state.fontSize;
+        btn.classList.toggle("accent-btn", active);
+      });
+      document.querySelectorAll(".space-btn").forEach((btn) => {
+        const active = btn.dataset.spacing === state.spacing;
+        btn.classList.toggle("accent-btn", active);
+      });
+
+      const chordBtn = document.getElementById("toggleChordsHeaderBtn");
+      chordBtn.textContent = state.showChords ? "🎸 Acordes: ON" : "🚫 Solo letra";
+    }
+
+    function getFilteredSongs() {
+      const q = state.search.trim().toLowerCase();
+      return state.songs.filter((s) => {
+        if (state.section !== "ALL" && s.seccion !== state.section) return false;
+        if (state.onlyDoubts && (!s.dudas_lectura || s.dudas_lectura.length === 0)) return false;
+        if (!q) return true;
+        return (
+          s.titulo.toLowerCase().includes(q) ||
+          (s.artista || "").toLowerCase().includes(q) ||
+          String(s.pagina).includes(q) ||
+          s.letra_chordpro.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById("songList");
+      const filtered = getFilteredSongs();
+      document.getElementById("songCountBadge").textContent = `${filtered.length} cantos`;
+      const doubtsTotal = state.songs.filter((s) => s.dudas_lectura && s.dudas_lectura.length > 0).length;
+      document.getElementById("doubtsCount").textContent = String(doubtsTotal);
+
+      const doubtsBtn = document.getElementById("doubtsFilterBtn");
+      doubtsBtn.classList.toggle("accent-btn", state.onlyDoubts);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<p class="text-sm muted py-6 text-center">No hay cantos con ese filtro.</p>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((s) => {
+          const active = s.id === state.selectedId;
+          const hasDoubt = s.dudas_lectura && s.dudas_lectura.length > 0;
+          return `
+            <button
+              type="button"
+              data-song-id="${s.id}"
+              class="song-item w-full text-left px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+                active ? "accent-btn font-bold" : "surface-2 hover:opacity-90"
+              }"
+            >
+              <div class="min-w-0">
+                <div class="truncate text-sm">${escapeHtml(s.titulo)}</div>
+                <div class="text-xs opacity-75 truncate">${escapeHtml(s.seccion)} · Pág. ${s.pagina}</div>
+              </div>
+              ${hasDoubt ? `<span title="Tiene dudas de lectura">⚠️</span>` : ""}
+            </button>
+          `;
+        })
+        .join("");
+
+      list.querySelectorAll(".song-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedId = Number(btn.dataset.songId);
+          state.transpose = 0;
+          renderAll();
+          if (window.innerWidth < 1024) {
+            document.getElementById("sidebar").classList.add("hidden");
+          }
+        });
+      });
+    }
+
+    /**
+     * Parsea una línea ChordPro en segmentos { chord, lyric } para alinear acordes
+     * exactamente sobre la sílaba donde entran.
+     */
+    function parseChordProLine(line) {
+      const segments = [];
+      const regex = /\[([^\]]+)\]/g;
+      let lastIndex = 0;
+      let pendingChord = null;
+      let match;
+
+      while ((match = regex.exec(line)) !== null) {
+        const textBefore = line.slice(lastIndex, match.index);
+        if (textBefore.length > 0 || pendingChord !== null) {
+          segments.push({ chord: pendingChord, lyric: textBefore });
+        }
+        pendingChord = match[1].trim();
+        lastIndex = regex.lastIndex;
+      }
+
+      const tail = line.slice(lastIndex);
+      if (tail.length > 0 || pendingChord !== null) {
+        segments.push({ chord: pendingChord, lyric: tail });
+      }
+      return segments;
+    }
+
+    function renderSongViewer() {
+      const song = state.songs.find((s) => s.id === state.selectedId) || state.songs[0];
+      if (!song) return;
+
+      document.getElementById("songSectionBadge").textContent = song.seccion || "Cancionero";
+      document.getElementById("songPageBadge").textContent = `Pág. ${song.pagina ?? "-"}`;
+      document.getElementById("songTitle").textContent = song.titulo;
+      document.getElementById("songArtist").textContent = song.artista || "Autor no indicado";
+
+      const keyTransposed = transposeChord(song.tonalidad_base || "DO", state.transpose);
+      document.getElementById("songKey").textContent = keyTransposed;
+
+      const capoBadge = document.getElementById("songCapoBadge");
+      if (song.cejilla && song.cejilla > 0) {
+        capoBadge.textContent = `Cejilla ${song.cejilla}`;
+        capoBadge.classList.remove("hidden");
+      } else {
+        capoBadge.classList.add("hidden");
+      }
+
+      const sign = state.transpose > 0 ? `+${state.transpose}` : String(state.transpose);
+      document.getElementById("transposeLabel").textContent = `Tono: ${sign}`;
+
+      // Dudas de lectura
+      const doubtsBox = document.getElementById("doubtsBox");
+      const doubtsList = document.getElementById("doubtsList");
+      if (song.dudas_lectura && song.dudas_lectura.length > 0) {
+        doubtsBox.classList.remove("hidden");
+        doubtsList.innerHTML = song.dudas_lectura.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
+      } else {
+        doubtsBox.classList.add("hidden");
+      }
+
+      // Letra y acordes
+      const lyricsEl = document.getElementById("songLyrics");
+      const lines = (song.letra_chordpro || "").split("\n");
+
+      lyricsEl.innerHTML = lines
+        .map((line) => {
+          if (line.trim() === "") {
+            return `<div class="h-5"></div>`;
+          }
+          const segments = parseChordProLine(line);
+          if (!state.showChords) {
+            const plain = segments.map((seg) => seg.lyric).join("");
+            return `<div class="chord-line no-chords"><span class="lyric-slot">${escapeHtml(plain)}</span></div>`;
+          }
+
+          const tokensHtml = segments
+            .map((seg) => {
+              const chordText = seg.chord ? escapeHtml(transposeChord(seg.chord, state.transpose)) : "";
+              const chordSlot = seg.chord
+                ? `<span class="chord-slot">${chordText}</span>`
+                : `<span class="chord-slot empty">·</span>`;
+              return `<span class="token">${chordSlot}<span class="lyric-slot">${escapeHtml(seg.lyric)}</span></span>`;
+            })
+            .join("");
+
+          return `<div class="chord-line">${tokensHtml}</div>`;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      applyVisualSettings();
+      renderSidebar();
+      renderSongViewer();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    // Autoscroll
+    function setAutoscroll(enabled) {
+      state.autoscroll = enabled;
+      const btn = document.getElementById("autoscrollToggleBtn");
+      clearInterval(state.scrollTimer);
+      if (enabled) {
+        btn.textContent = "⏸️ Pausa";
+        btn.classList.add("accent-btn");
+        state.scrollTimer = setInterval(() => {
+          window.scrollBy({ top: state.scrollSpeed * 0.45, behavior: "instant" });
+        }, 60);
+      } else {
+        btn.textContent = "▶️ Auto";
+        btn.classList.remove("accent-btn");
+      }
+    }
+
+    // Eventos UI
+    document.getElementById("toggleChordsHeaderBtn").addEventListener("click", () => {
+      state.showChords = !state.showChords;
+      renderAll();
+    });
+
+    document.getElementById("transposeUpBtn").addEventListener("click", () => {
+      state.transpose = Math.min(6, state.transpose + 1);
+      renderSongViewer();
+    });
+
+    document.getElementById("transposeDownBtn").addEventListener("click", () => {
+      state.transpose = Math.max(-6, state.transpose - 1);
+      renderSongViewer();
+    });
+
+    document.getElementById("transposeResetBtn").addEventListener("click", () => {
+      state.transpose = 0;
+      renderSongViewer();
+    });
+
+    document.getElementById("autoscrollToggleBtn").addEventListener("click", () => {
+      setAutoscroll(!state.autoscroll);
+    });
+
+    document.getElementById("scrollSpeedRange").addEventListener("input", (e) => {
+      state.scrollSpeed = Number(e.target.value);
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderSidebar();
+    });
+
+    document.getElementById("sectionFilter").addEventListener("change", (e) => {
+      state.section = e.target.value;
+      renderSidebar();
+    });
+
+    document.getElementById("doubtsFilterBtn").addEventListener("click", () => {
+      state.onlyDoubts = !state.onlyDoubts;
+      renderSidebar();
+    });
+
+    document.getElementById("toggleSidebarBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("hidden");
+    });
+
+    document.querySelectorAll(".theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.theme = btn.dataset.themeChoice;
+        applyVisualSettings();
+      });
+    });
+
+    document.querySelectorAll(".size-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.fontSize = btn.dataset.size;
+        applyVisualSettings();
+      });
+    });
+
+    document.querySelectorAll(".space-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.spacing = btn.dataset.spacing;
+        applyVisualSettings();
+      });
+    });
+
+    document.getElementById("dismissBannerBtn").addEventListener("click", () => {
+      document.getElementById("cloudBanner").classList.add("hidden");
+    });
+
+    // Modal edición
+    const editModal = document.getElementById("editModal");
+    document.getElementById("editSongBtn").addEventListener("click", () => {
+      const song = state.songs.find((s) => s.id === state.selectedId);
+      if (!song) return;
+      document.getElementById("editTitle").value = song.titulo;
+      document.getElementById("editArtist").value = song.artista || "";
+      document.getElementById("editChordpro").value = song.letra_chordpro || "";
+      document.getElementById("editDoubts").value = (song.dudas_lectura || []).join("\n");
+      editModal.classList.remove("hidden");
+    });
+
+    function closeEditModal() {
+      editModal.classList.add("hidden");
+    }
+    document.getElementById("closeEditModalBtn").addEventListener("click", closeEditModal);
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+
+    document.getElementById("saveEditBtn").addEventListener("click", () => {
+      const song = state.songs.find((s) => s.id === state.selectedId);
+      if (!song) return;
+      song.titulo = document.getElementById("editTitle").value.trim() || song.titulo;
+      song.artista = document.getElementById("editArtist").value.trim() || null;
+      song.letra_chordpro = document.getElementById("editChordpro").value;
+      const doubtsRaw = document.getElementById("editDoubts").value.split("\n").map((x) => x.trim()).filter(Boolean);
+      song.dudas_lectura = doubtsRaw;
+      closeEditModal();
+      renderAll();
+      showToast("Canto actualizado.");
+    });
+
+    // Modal JSON
+    const jsonModal = document.getElementById("jsonModal");
+    document.getElementById("openJsonModalBtn").addEventListener("click", () => {
+      document.getElementById("jsonTextarea").value = JSON.stringify(state.songs, null, 2);
+      jsonModal.classList.remove("hidden");
+    });
+    document.getElementById("closeJsonModalBtn").addEventListener("click", () => jsonModal.classList.add("hidden"));
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.songs, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cancionero-verde-1-60.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("JSON descargado.");
+    });
+
+    document.getElementById("jsonFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        document.getElementById("jsonTextarea").value = text;
+        showToast("Archivo JSON cargado en el editor.");
+      } catch {
+        showToast("No se pudo leer el archivo.");
+      }
+    });
+
+    document.getElementById("resetDefaultJsonBtn").addEventListener("click", () => {
+      state.songs = structuredClone(DEFAULT_SONGS);
+      state.selectedId = state.songs[0].id;
+      state.transpose = 0;
+      document.getElementById("jsonTextarea").value = JSON.stringify(state.songs, null, 2);
+      renderAll();
+      showToast("Base del PDF (1–60) restaurada.");
+    });
+
+    document.getElementById("applyJsonBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("jsonTextarea").value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          showToast("El JSON debe ser una lista de canciones.");
+          return;
+        }
+        state.songs = parsed.map((item, i) => ({
+          id: item.id ?? i + 1,
+          pagina: item.pagina ?? "-",
+          seccion: item.seccion || "Varios A-Z",
+          titulo: item.titulo || `Canto ${i + 1}`,
+          artista: item.artista || null,
+          tonalidad_base: item.tonalidad_base || "DO",
+          cejilla: Number(item.cejilla || 0),
+          letra_chordpro: item.letra_chordpro || "",
+          dudas_lectura: Array.isArray(item.dudas_lectura) ? item.dudas_lectura : []
+        }));
+        state.selectedId = state.songs[0].id;
+        state.transpose = 0;
+        jsonModal.classList.add("hidden");
+        renderAll();
+        showToast(`Cargadas ${state.songs.length} canciones.`);
+      } catch (err) {
+        showToast(`Error en JSON: ${err.message}`);
+      }
+    });
+
+    // Modal Nube
+    const cloudModal = document.getElementById("cloudModal");
+    document.getElementById("openCloudGuideBtn").addEventListener("click", () => cloudModal.classList.remove("hidden"));
+    document.getElementById("closeCloudModalBtn").addEventListener("click", () => cloudModal.classList.add("hidden"));
+
+    document.getElementById("copyGuideBtn").addEventListener("click", () => {
+      const summary =
+        "Guarda el archivo como index.html y súbelo a Netlify Drop o GitHub Pages para compartir el enlace. Al actualizar el archivo o el JSON, todos verán los cambios al recargar.";
+      const ta = document.createElement("textarea");
+      ta.value = summary;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Resumen copiado.");
+    });
+
+    // Inicialización
+    renderAll();
+  </script>
+</body>
+</html>
