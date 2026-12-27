@@ -1,0 +1,315 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Cancionero Verde - Prueba iPad 2</title>
+<style>
+  /* Sin CSS Grid, sin variables CSS (var()), sin "gap" en flexbox: todo con margenes, para maxima compatibilidad con Safari 9 (iOS 9.3.x) */
+  body {
+    margin: 0;
+    padding: 0;
+    background: #1c2b22;
+    color: #f2f2f2;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    -webkit-text-size-adjust: 100%;
+  }
+  #top {
+    background: #16211a;
+    padding: 14px 12px;
+    border-bottom: 2px solid #3a5a42;
+  }
+  #top h1 {
+    margin: 0 0 8px 0;
+    font-size: 20px;
+    color: #ffe9a8;
+  }
+  #search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #3a5a42;
+    border-radius: 6px;
+    background: #0f1812;
+    color: #f2f2f2;
+  }
+  #list {
+    padding: 10px 12px;
+  }
+  .item {
+    background: #233a2b;
+    border: 1px solid #3a5a42;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .item .tit {
+    font-size: 18px;
+    color: #ffe9a8;
+    font-weight: bold;
+    margin: 0 0 4px 0;
+  }
+  .item .sub {
+    font-size: 13px;
+    color: #a9c2ac;
+    margin: 0 0 8px 0;
+  }
+  .btn {
+    display: inline-block;
+    background: #3a5a42;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 15px;
+    text-decoration: none;
+  }
+  #song {
+    display: none;
+    padding: 12px;
+  }
+  #song.open { display: block; }
+  #list.hidden { display: none; }
+  #songTitle {
+    font-size: 20px;
+    color: #ffe9a8;
+    font-weight: bold;
+    margin: 0 0 4px 0;
+  }
+  #songSub {
+    font-size: 13px;
+    color: #a9c2ac;
+    margin: 0 0 10px 0;
+  }
+  .toolbar {
+    margin-bottom: 12px;
+  }
+  .toolbar .btn {
+    margin-right: 8px;
+    margin-bottom: 6px;
+  }
+  #lyrics {
+    white-space: pre-wrap;
+    font-family: "Courier New", monospace;
+    font-size: 17px;
+    line-height: 1.7;
+    background: #0f1812;
+    border: 1px solid #3a5a42;
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .chord {
+    color: #ffd166;
+    font-weight: bold;
+  }
+  .status {
+    font-size: 12px;
+    color: #a9c2ac;
+    padding: 8px 12px;
+  }
+</style>
+</head>
+<body>
+
+<div id="top">
+  <h1>Cancionero Verde &middot; prueba iPad 2</h1>
+  <input id="search" type="text" placeholder="Buscar canto..." autocapitalize="off" autocorrect="off">
+</div>
+
+<div class="status" id="status"></div>
+
+<div id="list"></div>
+
+<div id="song">
+  <div class="toolbar">
+    <a href="#" class="btn" id="backBtn">&larr; Volver</a>
+    <a href="#" class="btn" id="downBtn">Tono -</a>
+    <a href="#" class="btn" id="upBtn">Tono +</a>
+    <a href="#" class="btn" id="resetBtn">Original</a>
+  </div>
+  <div id="songTitle"></div>
+  <div id="songSub"></div>
+  <div id="lyrics"></div>
+</div>
+
+<script>
+// ---------------------------------------------------------------
+// Prueba minima iPad 2 / Safari 9.3.x: SOLO ES5 + APIs antiguas.
+// Nada de: fetch, <script type="module">, import/export, async/await,
+// optional chaining (?.) ni nullish coalescing (??), Array.flat,
+// Object.fromEntries, CSS grid, CSS var(), "gap" en flexbox.
+// Los datos van incrustados aqui mismo (nada de fetch ni XHR a JSON).
+// ---------------------------------------------------------------
+
+var SONGS = [
+  {"id":"abre","t":"Abre tu tienda al Se\u00f1or","a":"C. Erdozain","s":"Adviento","p":"p\u00e1g. 5","x":"[DO]ABRE TU [SOL]TIENDA AL SE[la]\u00d1OR. RE[FA]C\u00cdBELE [DO]DENTRO, ESCUCHA SU\n[SOL]VOZ. [DO]ABRE TU [SOL]TIENDA AL SE[la]\u00d1OR. PRE[FA]PARA TU FUE[DO]GO, QUE\n[SOL7]LLEGA EL A[DO]MOR.\n\nEl Adviento es espe[la]ranza, la espera[FA]nza salvaci\u00f3n, [DO]ya se acerca el\n[SOL]Se\u00f1or. Pre[DO]paremos los [la]caminos, los ca[FA]minos del Se[DO]\u00f1or, escu[SOL7]chemos\n[DO]su voz.\n\nQue se rompan las ca[la]denas, que se [FA]cante libertad, [DO]el Se\u00f1or nos va a\n[SOL]salvar. Sanar[DO]\u00e1 nuestras he[la]ridas, nuestro mie[FA]do y [DO]soledad, \u00c9l se[SOL7]r\u00e1\nnuestra [DO]paz."},
+  {"id":"nuevoaleluyaainkarem","t":"Nuevo Aleluya Ain Karem","a":"Ain Karem","s":"Varios","x":"[la]ALELUYA, [SOL]ALE[la]LUYA, [DO]A[RE]LE[la]LU        YA\n[la]ALELUYA  [SOL]ALE[la]LUYA [FA][MI]ALELU        [la]YA\n[re]EL SE\u00d1OR RESUCIT[la]\u00d3. [FA][MI]ALELUYA[la],\n[re]Cantad todos llenos de [la]alegr\u00eda\n[SOL]\u00a1demos gracias a [RE]nuestro [MI]Dios!\n\nMar\u00eda alent\u00f3 nuestra fe. Aleluya\nY el Se\u00f1or confirm\u00f3 su esperanza. DEMOS GRACIAS A NUESTRO DIOS.\nMagdalena lo anunci\u00f3, Aleluya\nEl Se\u00f1or la hizo su testigo. DEMOS GRACIAS A NUESTRO DIOS.\nGritad, danzad, proclamad. Aleluya\nSe romper\u00e1n nuestras cadenas. DEMOS GRACIAS A NUESTRO DIOS."},
+  {"id":"nuevoati","t":"Nuevo A ti","a":"Ain Karem","s":"Varios","x":"[mi]A Ti, que haces [RE]salir el sol sobre [la]buenos y [mi]malos\n[SOL]A ti, que haces [RE]caer la lluvia sobre [DO]justos e in[SI7]justos\n[SOL]A ti, que todo lo viste [SI7]bueno y has con[DO]fiado en la [RE]persona\n[DO]A ti, a ti te [RE]canto mi [SOL]Dios.\n[DO]CANTO TU MISERICORDIA, [RE]CANTO TU FI[mi]DELIDAD\n[DO]CANTO TU AMOR INFINITO [RE]CANTO TU [mi]BONDAD."}
+];
+
+var NOTES = ["DO","do#","RE","re#","MI","FA","fa#","SOL","sol#","LA","la#","SI"];
+// indice cromatico simplificado solo para la prueba (mayor/menor independiente del case)
+var BASE = ["do","re","mi","fa","sol","la","si"];
+var SEMI = {"do":0,"re":2,"mi":4,"fa":5,"sol":7,"la":9,"si":11};
+
+function chordRegex() {
+  return /^(sol|do|re|mi|fa|la|si)([b#]?)(7|4|)$/i;
+}
+
+function transposeChord(raw, steps) {
+  var re = chordRegex();
+  var m = re.exec(raw);
+  if (!m) { return raw; }
+  var root = m[1];
+  var alt = m[2] || "";
+  var suf = m[3] || "";
+  var isMinor = (root === root.toLowerCase());
+  var semi = SEMI[root.toLowerCase()];
+  if (alt === "#") { semi = semi + 1; }
+  if (alt === "b") { semi = semi - 1; }
+  semi = ((semi + steps) % 12 + 12) % 12;
+  // mapa semitono -> nombre (orden fijo, preferimos sostenidos)
+  var names = ["do","do#","re","re#","mi","fa","fa#","sol","sol#","la","la#","si"];
+  var newRoot = names[semi];
+  var display = newRoot.indexOf("#") >= 0
+    ? newRoot.charAt(0).toUpperCase() + newRoot.slice(1,2) + "#" // ej: Do#, Re#...
+    : newRoot.charAt(0).toUpperCase() + newRoot.slice(1);
+  if (isMinor) { display = newRoot; } // minusculas = menor
+  else { display = newRoot.charAt(0).toUpperCase() + newRoot.slice(1); }
+  return display.toUpperCase() === display && !isMinor ? display : display; 
+}
+
+function renderLyricsHTML(raw, steps) {
+  // reemplaza [Acorde] por <span class="chord">Acorde(transportado)</span>
+  var out = "";
+  var i = 0;
+  while (i < raw.length) {
+    var ch = raw.charAt(i);
+    if (ch === "[") {
+      var end = raw.indexOf("]", i);
+      if (end === -1) { out += escapeHtml(raw.slice(i)); break; }
+      var token = raw.slice(i + 1, end);
+      var t = steps === 0 ? token : transposeChord(token, steps);
+      out += '<span class="chord">[' + escapeHtml(t) + ']</span>';
+      i = end + 1;
+    } else {
+      var next = raw.indexOf("[", i);
+      if (next === -1) { out += escapeHtml(raw.slice(i)); break; }
+      out += escapeHtml(raw.slice(i, next));
+      i = next;
+    }
+  }
+  return out;
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+var listEl = document.getElementById("list");
+var songEl = document.getElementById("song");
+var searchEl = document.getElementById("search");
+var statusEl = document.getElementById("status");
+var titleEl = document.getElementById("songTitle");
+var subEl = document.getElementById("songSub");
+var lyricsEl = document.getElementById("lyrics");
+
+var currentSong = null;
+var currentSteps = 0;
+
+function renderList(filterText) {
+  var html = "";
+  var q = (filterText || "").toLowerCase();
+  var count = 0;
+  for (var i = 0; i < SONGS.length; i++) {
+    var g = SONGS[i];
+    var hay = (g.t + " " + (g.a || "") + " " + g.s).toLowerCase();
+    if (q && hay.indexOf(q) === -1) { continue; }
+    count++;
+    html += '<div class="item" data-idx="' + i + '">';
+    html += '<p class="tit">' + escapeHtml(g.t) + "</p>";
+    html += '<p class="sub">' + escapeHtml(g.s) + (g.a ? " &middot; " + escapeHtml(g.a) : "") + (g.p ? " &middot; " + escapeHtml(g.p) : "") + "</p>";
+    html += '<a href="#" class="btn openBtn">Abrir</a>';
+    html += "</div>";
+  }
+  listEl.innerHTML = html || '<p style="padding:10px;color:#a9c2ac;">Sin resultados.</p>';
+  statusEl.innerHTML = count + " cantos encontrados (de " + SONGS.length + " en esta prueba).";
+}
+
+function openSong(idx) {
+  currentSong = SONGS[idx];
+  currentSteps = 0;
+  listEl.className = "hidden";
+  songEl.className = "open";
+  titleEl.innerHTML = escapeHtml(currentSong.t);
+  subEl.innerHTML = escapeHtml(currentSong.s) + (currentSong.a ? " &middot; " + escapeHtml(currentSong.a) : "") + (currentSong.p ? " &middot; " + escapeHtml(currentSong.p) : "");
+  lyricsEl.innerHTML = renderLyricsHTML(currentSong.x, 0);
+}
+
+function closeSong() {
+  songEl.className = "";
+  listEl.className = "";
+  currentSong = null;
+}
+
+function retranspose(delta) {
+  if (!currentSong) { return; }
+  currentSteps += delta;
+  lyricsEl.innerHTML = renderLyricsHTML(currentSong.x, currentSteps);
+  subEl.innerHTML = escapeHtml(currentSong.s) + (currentSong.a ? " &middot; " + escapeHtml(currentSong.a) : "") +
+    (currentSteps !== 0 ? " &middot; transportado " + (currentSteps > 0 ? "+" : "") + currentSteps : "");
+}
+
+// delegacion de eventos (sin addEventListener con opciones modernas, solo el bind basico)
+listEl.addEventListener("click", function (ev) {
+  var target = ev.target;
+  while (target && target !== listEl) {
+    if (target.className && target.className.indexOf("openBtn") >= 0) {
+      ev.preventDefault();
+      var item = target.parentNode;
+      var idx = parseInt(item.getAttribute("data-idx"), 10);
+      openSong(idx);
+      return;
+    }
+    target = target.parentNode;
+  }
+}, false);
+
+document.getElementById("backBtn").addEventListener("click", function (ev) {
+  ev.preventDefault();
+  closeSong();
+}, false);
+document.getElementById("upBtn").addEventListener("click", function (ev) {
+  ev.preventDefault();
+  retranspose(1);
+}, false);
+document.getElementById("downBtn").addEventListener("click", function (ev) {
+  ev.preventDefault();
+  retranspose(-1);
+}, false);
+document.getElementById("resetBtn").addEventListener("click", function (ev) {
+  ev.preventDefault();
+  currentSteps = 0;
+  retranspose(0);
+}, false);
+
+searchEl.addEventListener("keyup", function () {
+  renderList(searchEl.value);
+}, false);
+
+renderList("");
+
+// Si esto se ve bien y responde en el iPad 2 (sin texto pegado, sin
+// errores en rojo, botones +/- funcionando), confirma que el enfoque
+// "todo ES5 + CSS simple + datos incrustados" es viable para portar
+// el cancionero completo.
+</script>
+</body>
+</html>
